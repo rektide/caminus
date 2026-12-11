@@ -1,4 +1,4 @@
-import { sep } from "node:path";
+import { join } from "node:path";
 import {
 	currentFactory,
 	type ResolvedSerializeOptions,
@@ -19,36 +19,44 @@ export async function serialize(
 	val: unknown,
 	opts?: SerializeOptions,
 ): Promise<unknown> {
-	const resolved: ResolvedSerializeOptions = (opts as ResolvedSerializeOptions) ?? currentFactory();
+	const resolved: ResolvedSerializeOptions = opts
+		? { ...currentFactory(), ...opts }
+		: currentFactory();
 
-	const valType = typeof val;
-	if (valType === "number" || valType === "string") {
-		const content = valType === "number" ? String(val) : (val as string);
-		return resolved.writePrimitive(dir, content, resolved.writeOptions);
-	} else if (valType === "function") {
+	if (typeof val === "function") {
 		if (resolved.ignoreFunctions) {
 			return undefined;
 		}
 		throw new Error("Unexpected function");
 	}
 
-	const entries = Object.entries(val as Record<string, unknown>);
-	const existingFiles = await resolved.getDir(dir, resolved.dirMode);
-	if (!dir.endsWith(sep)) {
-		dir = dir + sep;
+	if (val === null || typeof val !== "object") {
+		const content = typeof val === "string" ? val : String(val);
+		return resolved.writePrimitive(dir, content, resolved.writeOptions);
 	}
 
+	// grab state snapshot before going async
+	const entries = Object.entries(val);
+	// wait for dir to be created or get existing contents
+	const existingFiles = await resolved.getDir(dir, resolved.dirMode);
+
+	// iterate through entries & serialize them all
 	const allDone: Promise<unknown>[] = entries.map(([prop, childVal]) =>
-		resolved.serialize(dir + prop, childVal, resolved),
+		resolved.serialize(join(dir, prop), childVal, resolved),
 	);
 
+	// record any special-ness of this object (e.g. @type for arrays)
 	allDone.push(resolved.recordType(dir, val, resolved));
 
+	// delete any stray files we had about
 	if (existingFiles) {
-		const entryKeys = new Set(entries.map(([key]) => key));
+		const keepKeys = new Set(entries.map(([key]) => key));
+		if (Array.isArray(val)) {
+			keepKeys.add("@type");
+		}
 		for (const file of existingFiles) {
-			if (!entryKeys.has(file)) {
-				allDone.push(resolved.rmdir(dir + sep + file));
+			if (!keepKeys.has(file)) {
+				allDone.push(resolved.rmdir(join(dir, file)));
 			}
 		}
 	}

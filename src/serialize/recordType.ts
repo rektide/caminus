@@ -1,4 +1,4 @@
-import { sep } from "node:path";
+import { join } from "node:path";
 import type { ResolvedSerializeOptions } from "./defaults.js";
 
 export async function recordType(
@@ -7,8 +7,8 @@ export async function recordType(
 	opts: ResolvedSerializeOptions,
 ): Promise<unknown> {
 	if (Array.isArray(val)) {
-		const dotArrayPath = path + sep + "@type";
-		return opts.writePrimitive(dotArrayPath, "@collection", opts.writeOptions);
+		const typePath = join(path, "@type");
+		return opts.writePrimitive(typePath, "@collection", opts.writeOptions);
 	}
 	return undefined;
 }
