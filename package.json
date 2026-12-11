@@ -1,33 +1,40 @@
 {
 	"name": "caminus",
-	"type": "module",
 	"version": "1.0.0",
 	"description": "Caminus JsonForge fires simple JS objects into a file system representation",
-	"main": "caminus.js",
-	"scripts": {
-		"test": "node .test/index.js"
-	},
+	"keywords": [
+		"everything-is-a-file",
+		"xplan"
+	],
+	"homepage": "https://archive.voodoowarez.com/caminus",
+	"license": "MIT",
+	"author": "rektide de la faye",
 	"repository": {
 		"type": "git",
 		"url": "git+https://archive.voodoowarez.com/caminus.git"
 	},
-	"keywords": [
-		"xplan",
-		"everything-is-a-file"
+	"files": [
+		"dist"
 	],
-	"author": "rektide de la faye",
-	"license": "MIT",
-	"homepage": "https://archive.voodoowarez.com/caminus",
-	"module": "caminus.js",
-	"esm": true,
-	"devDependencies": {
-		"desm": "^1.1.0",
-		"is-main": "^0.2.0",
-		"tape": "^4.9.1"
+	"type": "module",
+	"types": "./dist/caminus.d.ts",
+	"exports": {
+		".": "./dist/caminus.js",
+		"./caminus": "./dist/caminus.js",
+		"./package.json": "./package.json"
 	},
-	"dependencies": {
-		"deferrant": "^1.2.0",
-		"lodash.pullall": "^4.2.0",
-		"rimraf": "^3.0.2"
+	"scripts": {
+		"build": "vp pack",
+		"check": "vp check",
+		"fmt": "vp fmt",
+		"fmt:check": "vp fmt --check",
+		"lint": "vp lint",
+		"test": "vp test run",
+		"test:watch": "vp test"
+	},
+	"devDependencies": {
+		"@types/node": "latest",
+		"typescript": "latest",
+		"vite-plus": "latest"
 	}
 }

@@ -1,1 +1,6 @@
-.test/output
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.test/output/
+test/output/
