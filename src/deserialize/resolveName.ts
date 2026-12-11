@@ -1,10 +1,12 @@
-const notD = /[^\d]/;
+const digitsOnly = /^\d+$/;
 
 export function resolveName(filename: string): string | number {
-	const num = Number.parseFloat(filename);
-	if (num && notD.test(filename)) {
-		return filename;
+	if (digitsOnly.test(filename)) {
+		const num = Number.parseInt(filename, 10);
+		if (String(num) === filename) {
+			return num;
+		}
 	}
-	return num || filename;
+	return filename;
 }
 export default resolveName;

@@ -1,39 +1,37 @@
-import { sep } from "node:path";
+import { join } from "node:path";
 import {
 	currentFactory,
 	type DeserializeOptions,
 	type ResolvedDeserializeOptions,
 } from "./deserialize/defaults.js";
 
-export type {
-	DeserializeOptions,
-	ResolvedDeserializeOptions,
-} from "./deserialize/defaults.js";
-
-function drop(this: Record<PropertyKey, unknown>, key: PropertyKey): void {
-	this[key] = undefined;
-}
+export type { DeserializeOptions, ResolvedDeserializeOptions } from "./deserialize/defaults.js";
 
 export async function deserialize<T = unknown>(
 	path: string,
 	val?: T,
 	opts?: DeserializeOptions,
 ): Promise<T> {
-	const resolved: ResolvedDeserializeOptions = (opts as ResolvedDeserializeOptions) ?? currentFactory();
+	const resolved: ResolvedDeserializeOptions = opts
+		? { ...currentFactory(), ...opts }
+		: currentFactory();
 
 	const fileStat = await resolved.stat(path);
+	// handle primitives
 	if (resolved.isPrimitive(fileStat)) {
 		return (await resolved.readPrimitive(path)) as T;
 	}
 
+	// find contents of directory
 	const files = await resolved.readdir(path);
-	path = path + sep;
-
+	// map each filename to the key it'll have
 	const keys = files.map((filename) => resolved.resolveName(filename));
-	const hadVal = val !== undefined;
+
+	const hadVal = val !== undefined && val !== null;
 	const targetObj = hadVal ? (val as Record<PropertyKey, unknown>) : undefined;
 	const hadKeys = targetObj && resolved.cleanup ? Object.keys(targetObj) : undefined;
-	const dirtyKeys = hadKeys && hadKeys.length > 0 ? new Set<PropertyKey>(hadKeys) : undefined;
+	// as we iterate we remove keys we see, leaving only dangling keys to clean up
+	const dirtyKeys = hadKeys && hadKeys.length > 0 ? new Set<string>(hadKeys) : undefined;
 
 	let typeIndex: number | undefined;
 	const valuePromises = files.map((filename, i) => {
@@ -42,13 +40,15 @@ export async function deserialize<T = unknown>(
 			typeIndex = i;
 		}
 		if (dirtyKeys) {
-			dirtyKeys.delete(key);
+			dirtyKeys.delete(String(key));
 		}
 		const current = targetObj ? targetObj[key] : undefined;
-		return resolved.deserialize(path + filename, current, resolved);
+		return resolved.deserialize(join(path, filename), current, resolved);
 	});
 
 	const values = await Promise.all(valuePromises);
+
+	// marshal target into the right container now that we know @type
 	const type = typeIndex !== undefined ? values[typeIndex] : undefined;
 	const isArray = typeof type === "string" && type.trim() === "@collection";
 
@@ -71,13 +71,17 @@ export async function deserialize<T = unknown>(
 		resolved.pre(keys, values);
 	}
 
+	// assign key/values
 	for (let i = 0; i < keys.length; ++i) {
 		const key = keys[i]!;
 		target[key] = values[i];
 	}
 
+	// remove left-over properties
 	if (dirtyKeys) {
-		dirtyKeys.forEach(drop, target);
+		for (const key of dirtyKeys) {
+			resolved.clean(target, key);
+		}
 	}
 
 	return target as T;
