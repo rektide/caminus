@@ -88,11 +88,7 @@ export class MemoryStore implements Store {
 		this.#ensureAncestors(norm, events);
 		const existing = this.#entries.get(norm);
 		if (existing && existing.entry.kind !== "file") {
-			throw new StoreError(
-				"EEXIST",
-				`cannot putFile over ${existing.entry.kind} at ${norm}`,
-				norm,
-			);
+			throw new StoreError("EEXIST", `cannot putFile over ${existing.entry.kind} at ${norm}`, norm);
 		}
 		this.#entries.set(norm, {
 			entry: { kind: "file", data: new Uint8Array(data) },
@@ -109,11 +105,7 @@ export class MemoryStore implements Store {
 		this.#ensureAncestors(norm, events);
 		const existing = this.#entries.get(norm);
 		if (existing && existing.entry.kind !== "dir") {
-			throw new StoreError(
-				"EEXIST",
-				`cannot mkdir over ${existing.entry.kind} at ${norm}`,
-				norm,
-			);
+			throw new StoreError("EEXIST", `cannot mkdir over ${existing.entry.kind} at ${norm}`, norm);
 		}
 		if (!existing) {
 			this.#entries.set(norm, { entry: { kind: "dir" }, mtimeMs: Date.now() });

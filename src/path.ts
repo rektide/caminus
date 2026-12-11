@@ -188,10 +188,14 @@ export function relativeSymlinkTarget(fromLinkPath: string, toTargetPath: string
 	const fromDir = splitPath(parentPath(fromLinkPath));
 	const toParts = splitPath(toTargetPath);
 	let common = 0;
-	while (common < fromDir.length && common < toParts.length && fromDir[common] === toParts[common]) {
+	while (
+		common < fromDir.length &&
+		common < toParts.length &&
+		fromDir[common] === toParts[common]
+	) {
 		common++;
 	}
-	const ups = new Array<string>(fromDir.length - common).fill("..");
+	const ups = Array.from({ length: fromDir.length - common }, () => "..");
 	const downs = toParts.slice(common);
 	const combined = [...ups, ...downs];
 	return combined.length === 0 ? "." : combined.join("/");

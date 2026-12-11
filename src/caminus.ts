@@ -20,6 +20,13 @@ export {
 	type WritePrimitiveOptions,
 };
 
+export * from "./path.js";
+export * from "./store.js";
+export * from "./memory-store.js";
+export * from "./node-fs-store.js";
+export * from "./schema.js";
+export * from "./tree.js";
+
 export default {
 	serialize,
 	deserialize,
